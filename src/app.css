@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Playfair Display', serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --color-accent: #f8b878; /* pick your own accent — orange/gold works for "warm light" */
+}
+
+:global (body) {
+  font-family: var(--font-sans);
+  background-color: #f9f3e6 ;
+}
+
+
