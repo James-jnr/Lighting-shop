@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "/Users/lil_kingstone/.bun/bin/mcp-server-filesystem",
+      "args": [
+        "."
+      ]
+   },
+    "commands": {
+      "command": "/Users/lil_kingstone/.bun/bin/mcp-server-commands",
+      "args": []
+    }
+  }
+}
