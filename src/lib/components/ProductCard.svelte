@@ -1,54 +1,97 @@
-<script>
-  let { product } = $props();
-
-
-
-
-  // this is used to format the price to only display KSE as the currency 
-  function formatPrice(amount) {
+<script lang="ts">
+  /**
+   * ============================================================================
+   * PRODUCT CARD COMPONENT (Svelte 5)
+   * Displays product photo with hover zoom effect, category, title, and KES price.
+   * Styled via custom CSS component classes defined in `src/app.css`.
+   * ============================================================================
+   */
+  /** TypeScript Props interface for the Product Object */
+  interface Props {
+    product: {
+      id: number | string;
+      name: string;
+      category?: string;
+      price: number;
+      image: string;
+      description?: string | null;
+    };
+  }
+  // Declare component props using Svelte 5 $props() rune
+  let { product }: Props = $props();
+  /**
+   * Formats numeric price into Kenyan Shillings (KES) currency format.
+   * Example: 59 -> "KES 59" or "KSh 59"
+   */
+  function formatPrice(amount: number): string {
     return new Intl.NumberFormat('en-KE', {
       style: 'currency',
-      currency: 'KES'
+      currency: 'KES',
+      maximumFractionDigits: 0
     }).format(amount);
   }
+  
+  //Function for adding a product to cart directly 
+ import { goto } from '$app/navigation';
+    function addToCart(event: MouseEvent) {
+    event.preventDefault();      // stop the <a> from navigating
+    event.stopPropagation();     // stop the click from bubbling up
+    goto('/cart');
+  }
+  
+  
 </script>
-
-
-<!--
-<a href="/products/{product.id}" class="card">
-  <img src={product.image} alt={product.name} />
-  <h3>{product.name}</h3>
-  <p>{formatPrice(product.price)}</p>
-</a>
---->
-
-<a href="/products/{product.id}" class="group block">
-  <div class="relative overflow-hidden mb-4 aspect-4/5 bg-stone-100">
-    <img
-      src={product.image}
-      alt={product.name}
-      class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-    />
-    <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
-      <div class="size-9 bg-accent rounded-full flex items-center justify-center shadow-lg">
-        <span class="text-white text-xl leading-none">+</span>
+<!-- Semantic Article Container -->
+<article class="product-card group">
+  <!-- Clickable Product Card Link with Focus Ring Accessibility -->
+  <a href="/products/{product.id}" class="product-card-link">
+    
+    <!-- Photography Wrapper Frame with Aspect Ratio 4:5 -->
+    <div class="product-card-image-wrapper">
+      <!-- Lazy Loaded Product Image -->
+      <img
+        src={product.image} alt={product.name}
+        loading="lazy"
+        class="product-card-image"/>
+      
+      <!-- Floating Action (+) Hover Badge 
+      <div class="product-card-badge">
+        <div class="product-card-badge-circle" aria-hidden="true">
+          <span class="text-xl leading-none font-medium">+</span>
+        </div>
+      </div> -->
+      <!-- Floating Action (+) Hover Badge -->
+      <button
+        class="product-card-badge"
+        onclick={addToCart}
+        aria-label="Add to cart">
+          <div class="product-card-badge-circle" aria-hidden="true">
+          <span class="text-xl leading-none font-medium">+</span>
+          </div>
+      </button>
+      
+      
+    </div>
+    <!-- Product Meta Details & Pricing -->
+    <div class="product-card-details">
+      <div class="min-w-0">
+        {#if product.category}
+          <!-- JetBrains Mono Category Label -->
+          <span class="product-card-category">
+            {product.category}
+          </span>
+        {/if}
+        
+        <!-- Product Title Heading -->
+        <h3 class="product-card-title">
+          {product.name}
+        </h3>
       </div>
-    </div>
-  </div>
-
-  
-  <div class="flex justify-between items-start gap-4">
-    <div class="min-w-0">
-      <span class="font-mono text-[10px] uppercase text-stone-400 block mb-1">
-        {product.category}
+      
+      <!-- KES Formatted Price Label -->
+      <span class="product-card-price">
+        {formatPrice(product.price)}
       </span>
-      <h3 class="text-lg font-medium tracking-tight truncate">{product.name}</h3>
     </div>
-    <span class="font-mono text-sm shrink-0">{formatPrice(product.price)}</span>
-  </div>
-</a>
-
-
-<style>
-  
-</style>
+  </a>
+</article>

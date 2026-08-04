@@ -1,15 +1,212 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: 'Inter', sans-serif;
+/**
+ * ============================================================================
+ * LŪMEN DESIGN SYSTEM TOKENS
+ * Global CSS custom properties defining colors, spacing, typography, and dark mode.
+ * ============================================================================
+ */
+
+:root {
+  /* Primary Colors */
+  --foreground: #221812;          /* Espresso Ink - Primary text, headings, borders */
+  --primary: #221812;             /* Espresso Ink - Button backgrounds, active states */
+  --primary-foreground: #f9f3e6;    /* Cream Canvas - Text on primary buttons */
+
+  /* Secondary & Accent Colors */
+  --accent: #f6922e;              /* Amber Glow - Hover accents, focus rings, highlights */
+  --secondary: #ece3d6;           /* Warm Sand - Card backgrounds, hover surfaces */
+
+  /* Neutral Colors */
+  --background: #f9f3e6;          /* Cream Canvas - Page background */
+  --muted-foreground: #625245;    /* Warm Gray - Secondary metadata, captions */
+  --border: #2218121f;            /* Espresso at 12% - Dividers, input outlines */
+  --popover: #f9f3e6;
+
+  /* Spacing Scale (4px base unit) */
+  --space-xs: 0.25rem;   /* 4px */
+  --space-sm: 0.5rem;    /* 8px */
+  --space-md: 1rem;      /* 16px */
+  --space-lg: 1.5rem;    /* 24px */
+  --space-xl: 2rem;      /* 32px */
+  --space-2xl: 4rem;     /* 64px */
+  --space-3xl: 6rem;     /* 96px */
+  --space-4xl: 8rem;     /* 128px */
+
+  /* Typography Families */
   --font-display: 'Playfair Display', serif;
+  --font-sans: 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
-  --color-accent: #f8b878; /* pick your own accent — orange/gold works for "warm light" */
 }
 
-:global (body) {
+/* Dark Mode Theme Overrides (.dark on <html> or <body>) */
+.dark {
+  --background: #020618;
+  --foreground: #f8fafc;
+  --primary: #e2e8f0;
+  --primary-foreground: #020618;
+  --secondary: #1d293d;
+  --accent: #f6922e;
+  --muted-foreground: #94a3b8;
+  --border: #1e293b;
+  --popover: #0f172a;
+}
+
+/* Map CSS variables into Tailwind v4 theme tokens */
+@theme {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-popover: var(--popover);
+}
+
+body {
   font-family: var(--font-sans);
-  background-color: #f9f3e6 ;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
+/*--------------------------------------------------------------------------------*/
 
+
+/*---------------------------------------------------------------------------------*/
+
+
+
+
+/**
+ * ============================================================================
+ * PRODUCT CARD COMPONENT STYLES
+ * Custom component CSS for ProductCard.svelte implementing Lūmen Design Specs.
+ * ============================================================================
+ */
+
+/* Outer Product Card Article Container */
+.product-card {
+  display: block;
+  position: relative;
+  text-decoration: none;
+}
+
+/* Card Link Container with Accessible Focus Outline */
+.product-card-link {
+  display: block;
+  text-decoration: none;
+  outline: none;
+  border-radius: 0.125rem;
+}
+
+.product-card-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Product Photography Frame (4:5 Aspect Ratio, Rounded Corners, Warm Placeholder) */
+.product-card-image-wrapper {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: var(--space-md);
+  aspect-ratio: 4 / 5;
+  background-color: var(--secondary);
+  border-radius: 0.125rem;
+}
+
+/* Product Photography Image with Smooth Hover Zoom Effect */
+.product-card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Zoom Image on Group Hover */
+.group:hover .product-card-image {
+  transform: scale(1.05);
+}
+
+/* Floating Action (+) Circle Overlay Badge */
+.product-card-badge {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* Reveal Badge on Hover */
+.group:hover .product-card-badge {
+  opacity: 1;
+}
+
+/* Circular Amber Accent Icon Button */
+.product-card-badge-circle {
+  width: 2.5rem;
+  height: 2.5rem;
+  background-color: var(--accent);
+  color: #ffffff;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  transition: transform 200ms ease;
+}
+
+.group:hover .product-card-badge-circle:hover {
+  transform: scale(1.1);
+}
+
+/* Product Information Flex Container */
+.product-card-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+/* Category Meta Label (JetBrains Mono, Uppercase, Letter Spacing) */
+.product-card-category {
+  font-family: var(--font-mono);
+  font-size: 0.625rem; /* 10px */
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground);
+  display: block;
+  margin-bottom: var(--space-xs);
+}
+
+/* Product Title Heading */
+.product-card-title {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+
+/* Highlight Title Color on Group Hover */
+.group:hover .product-card-title {
+  color: var(--accent);
+}
+
+/* Formatted Currency Price Tag (JetBrains Mono) */
+.product-card-price {
+  font-family: var(--font-mono);
+  font-size: 0.875rem; /* 14px */
+  font-weight: 500;
+  color: var(--foreground);
+  flex-shrink: 0;
+}
