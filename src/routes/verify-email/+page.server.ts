@@ -71,7 +71,11 @@ export const actions: Actions = {
 		}
 
 		const code = await generateEmailVerificationCode(user.id, user.email);
-		await sendVerificationEmail(user.email, code);
+		try {
+			await sendVerificationEmail(user.email, code);
+		} catch {
+			return fail(502, { error: "Couldn't send the email right now — try again in a moment." });
+		}
 
 		return { resent: true };
 	}

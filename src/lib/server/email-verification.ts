@@ -1,4 +1,6 @@
 import { eq, and } from 'drizzle-orm';
+import { env } from '$env/dynamic/private';
+import { Resend } from 'resend';
 import { db } from './db';
 import { emailVerificationCodeTable, userTable, type User } from './schema';
 
@@ -92,16 +94,45 @@ export async function verifyEmailCode(user: User, code: string): Promise<boolean
 }
 
 /**
- * Example email dispatch helper stub.
- * Integrate with your preferred provider (e.g. Resend, Nodemailer, Postmark).
+ * Sends the verification OTP by email via Resend.
+ *
+ * Falls back to logging the code to the console if RESEND_API_KEY isn't
+ * configured — so local dev/testing never breaks just because someone
+ * hasn't set up an API key yet. In production this should always have
+ * a key set; consider throwing instead of falling back if you want to
+ * guarantee that.
  */
 export async function sendVerificationEmail(email: string, code: string): Promise<void> {
-	console.log(`[Email Service Stub] Sending Verification OTP Code ${code} to ${email}`);
-	// Example integration with Resend:
-	// await resend.emails.send({
-	//   from: 'Lūmen Atelier <no-reply@lumen-lighting.com>',
-	//   to: email,
-	//   subject: 'Verify your Lūmen account',
-	//   html: `<p>Your 6-digit verification code is: <strong>${code}</strong>. It expires in 15 minutes.</p>`
-	// });
+	const { RESEND_API_KEY, EMAIL_FROM } = env;
+
+	if (!RESEND_API_KEY) {
+		console.warn(
+			`[email-verification] RESEND_API_KEY not set — printing code instead of emailing it.\n` +
+				`[Email Service Stub] Verification OTP ${code} for ${email}`
+		);
+		return;
+	}
+
+	const resend = new Resend(RESEND_API_KEY);
+
+	const { error } = await resend.emails.send({
+		from: EMAIL_FROM || 'Lūmen Atelier <onboarding@resend.dev>',
+		to: email,
+		subject: 'Verify your Lūmen account',
+		html: `
+			<div style="font-family: sans-serif; max-width: 420px; margin: 0 auto;">
+				<p>Your Lūmen verification code is:</p>
+				<p style="font-size: 32px; font-weight: 700; letter-spacing: 4px;">${code}</p>
+				<p style="color: #666; font-size: 13px;">This code expires in 15 minutes. If you didn't request this, you can ignore this email.</p>
+			</div>
+		`
+	});
+
+	if (error) {
+		// Don't silently swallow send failures — surface them so the register
+		// action fails loudly instead of leaving a user stuck with a code
+		// that never arrived.
+		console.error('[email-verification] Resend send failed:', error);
+		throw new Error('Failed to send verification email.');
+	}
 }

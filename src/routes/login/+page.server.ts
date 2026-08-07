@@ -103,7 +103,13 @@ export const actions: Actions = {
 		});
 
 		const code = await generateEmailVerificationCode(userId, email);
-		await sendVerificationEmail(email, code);
+		try {
+			await sendVerificationEmail(email, code);
+		} catch {
+			// Account + code exist either way — don't strand the user on a 500.
+			// They land on /verify-email and can hit "Resend code" once the
+			// email issue (e.g. missing RESEND_API_KEY) is sorted.
+		}
 
 		// Short-lived, httpOnly cookie so /verify-email knows who it's checking a
 		// code for — without putting a raw user ID in the URL/browser history.
