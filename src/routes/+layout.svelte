@@ -1,8 +1,7 @@
 <script>
-  let { children } = $props();
   import "/src/app.css"
-  
 
+  let { children, data } = $props();
 </script>
 
 <div class="min-h-screen bg-white text-stone-900">
@@ -19,6 +18,14 @@
           <span>Cart</span>
           <span class="bg-stone-900 text-white px-1.5 py-0.5 rounded-full">0</span>
         </a>
+        {#if data.user}
+          <a href="/profile" class="hover:text-stone-600 transition-colors">{data.user.name}</a>
+          <form method="POST" action="/logout">
+            <button type="submit" class="hover:text-stone-600 transition-colors">Log Out</button>
+          </form>
+        {:else}
+          <a href="/login" class="hover:text-stone-600 transition-colors">Log In</a>
+        {/if}
       </div>
     </div>
   </nav>

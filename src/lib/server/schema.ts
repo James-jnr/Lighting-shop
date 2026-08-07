@@ -9,6 +9,9 @@ import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
 export const userTable = sqliteTable('user', {
 	/** Unique primary key (UUID string) */
 	id: text('id').primaryKey(),
+
+	/** Display name captured at sign-up */
+	name: text('name').notNull(),
 	
 	/** User's primary email address (unique constraint) */
 	email: text('email').notNull().unique(),
