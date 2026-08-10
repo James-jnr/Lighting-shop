@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
 
 /**
  * ============================================================================
@@ -16,8 +16,8 @@ export const userTable = sqliteTable('user', {
 	/** User's primary email address (unique constraint) */
 	email: text('email').notNull().unique(),
 	
-	/** Cryptographically hashed password (Scrypt / Argon2id / PBKDF2) */
-	passwordHash: text('password_hash').notNull(),
+	/** Cryptographically hashed password (Scrypt / Argon2id / PBKDF2). Null for accounts created via OAuth only. */
+	passwordHash: text('password_hash'),
 	
 	/** Flag indicating if the user has completed email verification */
 	emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
@@ -25,6 +25,34 @@ export const userTable = sqliteTable('user', {
 	/** Timestamp when the account was registered */
 	createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date())
 });
+
+/**
+ * ============================================================================
+ * OAUTH ACCOUNT TABLE
+ * Links a third-party identity (Google, GitHub, ...) to a row in userTable.
+ * One user can have multiple linked providers; a provider account can only
+ * ever point at one user (composite primary key below enforces that).
+ * ============================================================================
+ */
+export const oauthAccountTable = sqliteTable(
+	'oauth_account',
+	{
+		/** 'google' | 'github' */
+		provider: text('provider').notNull(),
+
+		/** The stable, unique user ID *from that provider* (not our own user.id) */
+		providerUserId: text('provider_user_id').notNull(),
+
+		/** Foreign key referencing user.id */
+		userId: text('user_id')
+			.notNull()
+			.references(() => userTable.id, { onDelete: 'cascade' }),
+
+		/** Timestamp when this provider was linked */
+		createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date())
+	},
+	(table) => [primaryKey({ columns: [table.provider, table.providerUserId] })]
+);
 
 /**
  * ============================================================================
@@ -108,4 +136,5 @@ export type Session = typeof sessionTable.$inferSelect;
 export type NewSession = typeof sessionTable.$inferInsert;
 
 export type EmailVerificationCode = typeof emailVerificationCodeTable.$inferSelect;
+export type OAuthAccount = typeof oauthAccountTable.$inferSelect;
 export type Product = typeof productTable.$inferSelect;

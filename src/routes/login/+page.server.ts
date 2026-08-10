@@ -38,9 +38,10 @@ export const actions: Actions = {
 
 		const [user] = await db.select().from(userTable).where(eq(userTable.email, email));
 
-		// Same generic error whether the email doesn't exist or the password is
-		// wrong — don't leak which one it was.
-		if (!user || !(await verifyPassword(password, user.passwordHash))) {
+		// Same generic error whether the email doesn't exist, the account is
+		// OAuth-only (no password set), or the password is wrong — don't leak
+		// which one it was.
+		if (!user || !user.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
 			return fail(400, { mode: 'login', error: 'Incorrect email or password.', email });
 		}
 
