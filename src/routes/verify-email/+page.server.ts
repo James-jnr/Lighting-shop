@@ -30,14 +30,15 @@ export const load: PageServerLoad = async ({ cookies, locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies }) => {
+	verify: async ({ request, cookies }) => {
 		const user = await getPendingUser(cookies);
 		if (!user) {
 			throw redirect(303, '/login');
 		}
 
 		const form = await request.formData();
-		const code = String(form.get('code') ?? '').trim();
+		const rawCode = String(form.get('code') ?? '');
+		const code = rawCode.replace(/\D/g, '').trim();
 
 		if (!/^\d{6}$/.test(code)) {
 			return fail(400, { error: 'Enter the 6-digit code from your email.' });

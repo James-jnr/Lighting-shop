@@ -1,10 +1,15 @@
 import { redirect } from '@sveltejs/kit';
 import { generateCodeVerifier, generateState } from 'arctic';
 import { dev } from '$app/environment';
+import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 import { google } from '$lib/server/oauth';
 
 export const GET: RequestHandler = async ({ cookies }) => {
+	if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+		throw redirect(302, '/login?error=google_not_configured');
+	}
+
 	const state = generateState();
 	const codeVerifier = generateCodeVerifier();
 

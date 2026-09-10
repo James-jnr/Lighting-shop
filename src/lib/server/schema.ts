@@ -22,6 +22,9 @@ export const userTable = sqliteTable('user', {
 	/** Flag indicating if the user has completed email verification */
 	emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
 	
+	/** User role ('admin' | 'user') */
+	role: text('role').notNull().default('user'),
+
 	/** Timestamp when the account was registered */
 	createdAt: integer('created_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date())
 });

@@ -1,6 +1,6 @@
 <!--
   src/routes/login/+page.svelte
-  Split-panel login / register screen (Golden Suisse–style dark UI).
+  Lūmen Login & Registration screen — Light Cream Canvas design matching main branch & DESIGN_GUIDELINES.md.
   Wired to real form actions in +page.server.ts (?/login, ?/register).
 -->
 <script lang="ts">
@@ -14,8 +14,9 @@
   let mode = $state<'login' | 'signup'>('login');
   
   $effect(() => {
-   if (form?.mode) mode = form.mode;
+    if (form?.mode === 'login' || form?.mode === 'signup') mode = form.mode;
   });
+
   let showPassword = $state(false);
   let submitting = $state(false);
 
@@ -32,441 +33,347 @@
 </svelte:head>
 
 <section class="auth-screen">
-  <div class="frame">
-    <!-- Left panel: brand + decorative mark -->
-    <div class="brand-panel">
-      <p class="brand-mark">Lūmen<span>°</span></p>
+  <div class="auth-card">
+    <h1>{mode === 'login' ? 'Log In' : 'Create an Account'}</h1>
 
-      <svg class="glyph" viewBox="0 0 100 100" aria-hidden="true">
-        <line x1="50" y1="8" x2="50" y2="92" />
-        <line x1="8" y1="50" x2="92" y2="50" />
-        <line x1="20" y1="20" x2="80" y2="80" />
-        <line x1="80" y1="20" x2="20" y2="80" />
-      </svg>
+    {#if form?.error}
+      <p class="form-alert error" role="alert">{form.error}</p>
+    {:else if oauthError === 'google_not_configured'}
+      <p class="form-alert error" role="alert">Google sign-in is not configured yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your .env file.</p>
+    {:else if oauthError === 'github_not_configured'}
+      <p class="form-alert error" role="alert">GitHub sign-in is not configured yet. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in your .env file.</p>
+    {:else if oauthError === 'oauth_failed'}
+      <p class="form-alert error" role="alert">That sign-in attempt didn't go through. Please try again.</p>
+    {:else if oauthError === 'no_verified_email'}
+      <p class="form-alert error" role="alert">Your GitHub account has no verified email — verify one on GitHub and try again.</p>
+    {/if}
 
-      <p class="brand-footer">© Lūmen {new Date().getFullYear()}. All rights reserved.</p>
+    <!-- Social Sign In Buttons -->
+    <div class="social-grid">
+      <a href="/login/google" class="social-btn">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.2 9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+          <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 10.8 0 12.5s.7 2.8 1.9 5.2l3.7-2.9z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.2-6.4-5.2L1.9 17C3.7 20.7 7.5 24 12 24z"/>
+        </svg>
+        <span>Google</span>
+      </a>
+
+      <a href="/login/github" class="social-btn">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
     </div>
 
-    <!-- Right panel: form -->
-    <div class="form-panel">
-      <button type="button" class="mode-link" onclick={toggleMode}>
-        {mode === 'login' ? 'Create an account' : 'Already have an account?'}
-      </button>
+    <div class="divider">
+      <span>or continue with email</span>
+    </div>
 
-      <div class="form-body">
-        <h1>{mode === 'login' ? 'Login' : 'Create Account'}</h1>
+    <!-- Email Auth Form -->
+    <form
+      method="POST"
+      action={mode === 'login' ? '?/login' : '?/register'}
+      use:enhance={() => {
+        submitting = true;
+        return async ({ update }) => {
+          await update();
+          submitting = false;
+        };
+      }}
+    >
+      {#if mode === 'signup'}
+        <label>
+          <span>Name</span>
+          <input name="name" type="text" placeholder="Your name" value={form?.name ?? ''} required />
+        </label>
+      {/if}
 
-        {#if form?.error}
-          <p class="form-error" role="alert">{form.error}</p>
-        {:else if oauthError === 'oauth_failed'}
-          <p class="form-error" role="alert">That sign-in attempt didn't go through. Try again.</p>
-        {:else if oauthError === 'no_verified_email'}
-          <p class="form-error" role="alert">Your GitHub account has no verified email — verify one on GitHub and try again.</p>
-        {/if}
+      <label>
+        <span>Email Address</span>
+        <input
+          name="email"
+          type="email"
+          placeholder="you@example.com"
+          value={form?.email ?? ''}
+          autocomplete="email"
+          required
+        />
+      </label>
 
-        <form
-          method="POST"
-          action={mode === 'login' ? '?/login' : '?/register'}
-          use:enhance={() => {
-            submitting = true;
-            return async ({ update }) => {
-              await update();
-              submitting = false;
-            };
-          }}
-        >
-          {#if mode === 'signup'}
-            <label>
-              <span>Name</span>
-              <input name="name" type="text" placeholder="Your name" value={form?.name ?? ''} required />
-            </label>
-          {/if}
-
-          <div class="field-row">
-            <label>
-              <span>Email</span>
-              <input
-                name="email"
-                type="email"
-                placeholder="you@example.com"
-                value={form?.email ?? ''}
-                autocomplete="email"
-                required
-              />
-            </label>
-
-            <label>
-              <span>Password</span>
-              <div class="password-input">
-                <input
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  autocomplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  minlength={mode === 'signup' ? 8 : undefined}
-                  required
-                />
-                <button
-                  type="button"
-                  class="peek"
-                  onclick={() => (showPassword = !showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? '🙈' : '👁'}
-                </button>
-              </div>
-            </label>
-          </div>
-
-          {#if mode === 'login'}
-            <div class="row-between">
-              <label class="remember">
-                <input name="remember" type="checkbox" />
-                <span>Remember me</span>
-              </label>
-              <a href="/forgot-password" class="forgot">Forgot?</a>
-            </div>
-          {/if}
-
-          <button type="submit" class="submit-btn" disabled={submitting}>
-            {submitting ? '···' : mode === 'login' ? 'Sign In' : 'Sign Up'}
+      <label>
+        <span>Password</span>
+        <div class="password-row">
+          <input
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            placeholder="••••••••"
+            autocomplete={mode === 'login' ? 'current-password' : 'new-password'}
+            required
+          />
+          <button
+            type="button"
+            class="eye-toggle"
+            onclick={() => (showPassword = !showPassword)}
+          >
+            {showPassword ? 'Hide' : 'Show'}
           </button>
-        </form>
-
-        <div class="divider"><span>or</span></div>
-
-        <div class="oauth-row">
-          <a href="/login/google" class="oauth-btn" data-provider="google">
-            <svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.56 2.7-3.87 2.7-6.62Z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.95v2.33A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.95A9 9 0 0 0 0 9c0 1.45.35 2.83.95 4.03l3-2.33Z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .95 4.97l3 2.33C4.66 5.17 6.65 3.58 9 3.58Z"/></svg>
-            <span>Continue with Google</span>
-          </a>
-          <a href="/login/github" class="oauth-btn" data-provider="github">
-            <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-            <span>Continue with GitHub</span>
-          </a>
         </div>
-      </div>
-    </div>
+      </label>
+
+      {#if mode === 'login'}
+        <div class="remember-row">
+          <label class="checkbox-label">
+            <input type="checkbox" name="remember" />
+            <span>Remember me on this device</span>
+          </label>
+        </div>
+      {/if}
+
+      <button type="submit" class="btn-primary" disabled={submitting}>
+        {submitting ? 'Processing...' : mode === 'login' ? 'Log In' : 'Create Account'}
+      </button>
+    </form>
+
+    <button type="button" class="toggle-btn" onclick={toggleMode}>
+      {mode === 'login' ? "Don't have an account? Create one" : 'Already have an account? Log in'}
+    </button>
   </div>
 </section>
 
 <style>
   .auth-screen {
-    min-height: 100vh;
+    min-height: calc(100vh - 64px);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #0a0a0a;
-    padding: var(--space-xl) var(--space-md);
+    background: var(--background, #f9f3e6);
+    color: var(--foreground, #221812);
+    padding: var(--space-xl, 32px) var(--space-md, 16px);
+    box-sizing: border-box;
   }
 
-  .frame {
+  .auth-card {
     width: 100%;
-    max-width: 960px;
-    aspect-ratio: 16 / 10;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    background: #050505;
-    border-radius: 20px;
-    overflow: hidden;
-    box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.6);
+    max-width: 420px;
   }
 
-  /* ---------- Left / brand panel ---------- */
-  .brand-panel {
-    position: relative;
-    background: #050505;
-    border-right: 1px solid rgba(255, 255, 255, 0.06);
-    padding: var(--space-xl);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
-  .brand-mark {
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: 1.1rem;
-    color: #f5f2ea;
-    margin: 0;
-  }
-
-  .brand-mark span {
-    font-style: normal;
-  }
-
-  .glyph {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 90px;
-    height: 90px;
-    opacity: 0.9;
-  }
-
-  .glyph line {
-    stroke: #f5f2ea;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-  }
-
-  .brand-footer {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.05em;
-    color: rgba(245, 242, 234, 0.4);
-    margin: 0;
-  }
-
-  /* ---------- Right / form panel ---------- */
-  .form-panel {
-    position: relative;
-    background: #111111;
-    padding: var(--space-xl);
-    display: flex;
-    flex-direction: column;
-  }
-
-  .mode-link {
-    align-self: flex-end;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
+  .eyebrow {
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: rgba(245, 242, 234, 0.55);
-    transition: color 200ms ease;
-  }
-
-  .mode-link:hover {
-    color: #f5f2ea;
-  }
-
-  .form-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    max-width: 340px;
+    color: var(--muted-foreground, #625245);
+    margin-bottom: 8px;
   }
 
   h1 {
-    font-family: var(--font-display);
+    font-family: var(--font-display, 'Playfair Display', serif);
+    font-style: italic;
     font-weight: 600;
-    font-size: 2.5rem;
-    color: #f5f2ea;
-    margin: 0 0 var(--space-lg);
+    font-size: 2.25rem;
+    line-height: 1.1;
+    color: var(--foreground, #221812);
+    margin: 0 0 28px;
   }
 
-  .form-error {
-    font-family: var(--font-mono);
+  .form-alert {
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
     font-size: 0.75rem;
-    color: #f6922e;
-    margin: 0 0 var(--space-md);
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    border-radius: 2px;
   }
 
-  form {
+  .form-alert.error {
+    background: rgba(246, 70, 70, 0.1);
+    color: #c53030;
+    border: 1px solid rgba(246, 70, 70, 0.25);
+  }
+
+  .social-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .social-btn {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-  }
-
-  .field-row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-  }
-
-  @media (min-width: 480px) {
-    .field-row {
-      flex-direction: row;
-    }
-    .field-row label {
-      flex: 1;
-      min-width: 0;
-    }
-  }
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-  }
-
-  label span {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: rgba(245, 242, 234, 0.5);
-  }
-
-  input {
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
     background: transparent;
-    border: none;
-    border-bottom: 1px solid rgba(245, 242, 234, 0.18);
-    padding: var(--space-sm) 0;
-    color: #f5f2ea;
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
-    width: 100%;
-  }
-
-  input:focus {
-    outline: none;
-    border-bottom-color: #f6922e;
-  }
-
-  input::placeholder {
-    color: rgba(245, 242, 234, 0.3);
-  }
-
-  .password-input {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
-  .password-input input {
-    padding-right: 1.5rem;
-  }
-
-  .peek {
-    position: absolute;
-    right: 0;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 0.8rem;
-    line-height: 1;
-    opacity: 0.6;
-  }
-
-  .peek:hover {
-    opacity: 1;
-  }
-
-  .row-between {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-  }
-
-  .remember {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-xs);
-    color: rgba(245, 242, 234, 0.6);
-  }
-
-  .remember input {
-    width: auto;
-    accent-color: #f6922e;
-  }
-
-  .forgot {
-    color: rgba(245, 242, 234, 0.6);
-    text-decoration: none;
-  }
-
-  .forgot:hover {
-    color: #f5f2ea;
-    text-decoration: underline;
-  }
-
-  .submit-btn {
-    align-self: flex-end;
-    margin-top: var(--space-md);
-    width: 96px;
-    height: 96px;
-    border-radius: 50%;
-    border: none;
-    background: #f5f2ea;
-    color: #0a0a0a;
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
+    border: 1px solid rgba(34, 24, 18, 0.2);
+    color: var(--foreground, #221812);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    cursor: pointer;
-    transition: transform 200ms ease, opacity 200ms ease;
+    text-decoration: none;
+    transition: background 200ms ease, border-color 200ms ease;
   }
 
-  .submit-btn:hover:not(:disabled) {
-    transform: scale(1.04);
+  .social-btn:hover {
+    background: rgba(34, 24, 18, 0.05);
+    border-color: var(--foreground, #221812);
   }
 
-  .submit-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
+  .icon {
+    width: 16px;
+    height: 16px;
   }
 
   .divider {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    margin: var(--space-lg) 0;
-    color: rgba(245, 242, 234, 0.35);
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
+    text-align: center;
+    margin: 24px 0;
+    color: var(--muted-foreground, #625245);
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid rgba(34, 24, 18, 0.15);
+  }
+
+  .divider span {
+    padding: 0 12px;
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.625rem;
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
 
-  .divider::before,
-  .divider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: rgba(245, 242, 234, 0.12);
-  }
-
-  .oauth-row {
+  form {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: 20px;
   }
 
-  .oauth-btn {
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label span {
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted-foreground, #625245);
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"] {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(34, 24, 18, 0.2);
+    padding: 8px 0;
+    color: var(--foreground, #221812);
+    font-family: var(--font-sans, 'Inter', sans-serif);
+    font-size: 1rem;
+    border-radius: 0;
+  }
+
+  input:focus {
+    outline: none;
+    border-bottom-color: var(--accent, #f6922e);
+  }
+
+  .password-row {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    padding: 10px 14px;
-    border: 1px solid rgba(245, 242, 234, 0.18);
-    border-radius: 8px;
-    background: transparent;
-    color: #f5f2ea;
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
-    text-decoration: none;
-    transition: background 200ms ease, border-color 200ms ease;
+    border-bottom: 1px solid rgba(34, 24, 18, 0.2);
   }
 
-  .oauth-btn:hover {
-    background: rgba(245, 242, 234, 0.06);
-    border-color: rgba(245, 242, 234, 0.3);
+  .password-row input {
+    flex: 1;
+    border-bottom: none;
   }
 
-  .oauth-btn svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
+  .password-row:focus-within {
+    border-bottom-color: var(--accent, #f6922e);
   }
 
-  @media (max-width: 640px) {
-    .frame {
-      grid-template-columns: 1fr;
-      aspect-ratio: auto;
-    }
-    .brand-panel {
-      display: none;
-    }
-    .form-panel {
-      padding: var(--space-xl) var(--space-lg);
-    }
+  .eye-toggle {
+    background: none;
+    border: none;
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    color: var(--muted-foreground, #625245);
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  .eye-toggle:hover {
+    color: var(--foreground, #221812);
+  }
+
+  .remember-row {
+    display: flex;
+    align-items: center;
+    margin-top: -4px;
+  }
+
+  .checkbox-label {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .checkbox-label span {
+    font-size: 0.75rem;
+    text-transform: none;
+  }
+
+  .btn-primary {
+    text-align: center;
+    background: var(--primary, #221812);
+    color: var(--background, #f9f3e6);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 12px 32px;
+    border: none;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: opacity 300ms ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .toggle-btn {
+    background: none;
+    border: none;
+    margin-top: 24px;
+    font-family: var(--font-sans, 'Inter', sans-serif);
+    font-size: 0.875rem;
+    color: var(--muted-foreground, #625245);
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    width: 100%;
+    text-align: center;
+  }
+
+  .toggle-btn:hover {
+    color: var(--foreground, #221812);
   }
 </style>
